@@ -15,21 +15,25 @@ function ProtectedRoute({ children, requireRole = null }) {
 
   // Check role if required
   if (requireRole) {
+    // try-catch block removed to avoid "JSX within try/catch" lint error
+    // Parsing should be safe if userRaw exists, or handled before return
+    let user;
     try {
-      const user = JSON.parse(userRaw);
-      const userRole = user.role;
-      
-      if (userRole !== requireRole) {
-        // Redirect to appropriate page based on role
-        if (userRole === 'walker') {
-          return <Navigate to="/walkers" replace />;
-        } else {
-          return <Navigate to="/" replace />;
-        }
-      }
+      user = JSON.parse(userRaw);
     } catch (e) {
       console.error('Error parsing user data:', e);
       return <Navigate to="/auth" replace />;
+    }
+
+    const userRole = user.role;
+
+    if (userRole !== requireRole) {
+      // Redirect to appropriate page based on role
+      if (userRole === 'walker') {
+        return <Navigate to="/walkers" replace />;
+      } else {
+        return <Navigate to="/" replace />;
+      }
     }
   }
 

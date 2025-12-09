@@ -5,6 +5,7 @@ import io from 'socket.io-client';
 import 'leaflet/dist/leaflet.css';
 import Header from '../components/Header';
 import { useLocation } from 'react-router-dom';
+import api from '../api'; // Import api instance
 
 // --- FIX ICON LEAFLET (Wajib ada biar icon muncul) ---
 import L from 'leaflet';
@@ -182,25 +183,11 @@ function TrackingPage() {
             try {
                 // Hanya jalan jika ada bookingId
                 if (!bookingId) return;
-                // Panggil endpoint baru sesuai BACKEND_CHANGES_FOR_FE.md
-                const resp = await fetch(`${import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/bookings/${bookingId}/walker-location`, {
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(localStorage.getItem('token') ? { 'Authorization': `Bearer ${localStorage.getItem('token')}` } : {})
-                    }
-                });
-                if (!resp.ok) {
-                    console.warn('⚠️ Initial walker-location not available yet. Status:', resp.status);
-                    return; // booking mungkin belum accepted
-                }
-                // Some proxies/ngrok return HTML on errors; guard before parsing JSON
-                const contentType = resp.headers.get('content-type') || '';
-                if (!contentType.includes('application/json')) {
-                    const text = await resp.text();
-                    console.warn('⚠️ Non-JSON response for walker-location:', text.slice(0, 200));
-                    return;
-                }
-                const data = await resp.json();
+
+                // Use centralized api instance
+                const response = await api.get(`/api/bookings/${bookingId}/walker-location`);
+                const data = response.data;
+
                 const loc = data?.data?.location;
                 const lat = loc?.latitude;
                 const lng = loc?.longitude;
@@ -213,6 +200,7 @@ function TrackingPage() {
                 }
             } catch (e) {
                 console.error('❌ Error fetching initial walker location:', e);
+                // Note: axios throws on 4xx/5xx, so we catch it here
             }
         };
         fetchInitialWalkerLocation();
@@ -323,7 +311,7 @@ function TrackingPage() {
                         <strong>🐕 Walker:</strong> {walkerName}
                     </p>
                     <p style={{ margin: 0 }}>
-                        <strong>💡 Tips:</strong> Pastikan Walker sudah mengaktifkan "Start Tracking" di aplikasi mereka.
+                        <strong>💡 Tips:</strong> Pastikan Walker sudah mengaktifkan &quot;Start Tracking&quot; di aplikasi mereka.
                     </p>
                 </div>
             </div>
